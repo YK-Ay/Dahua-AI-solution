@@ -28,3 +28,4 @@ class AgentState(TypedDict, total=False):
     parser: dict              # 需求解析引擎信息（llm / rule / offline）
     research: dict            # 工具核实记录（LLM 自主调工具，结果仅供展示审计）
     patched: bool             # 审阅页是否提交过结构化参数修改
+    auto_fix_log: dict | None # AI 自动修正审计记录（必须在 schema 内，否则 update_state 会丢弃）

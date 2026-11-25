@@ -51,3 +51,10 @@ Thumbs.db
 !data/
 data/*
 !data/benchmark_cases.json
+
+# ===== 本地 CI 虚拟环境（勿入库）=====
+.ci-venv/
+
+# ===== 第三方内部培训资料：导师提供课件的整理稿，默认不外传 =====
+docs/招投标培训要点.md
+docs/招投标资料摘要.md

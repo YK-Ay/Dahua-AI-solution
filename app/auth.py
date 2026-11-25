@@ -15,6 +15,7 @@ import threading
 from datetime import datetime, timedelta
 
 from config.settings import BASE_DIR
+from .sqlite_util import managed
 
 DB_PATH = BASE_DIR / "data" / "auth.sqlite"
 TOKEN_DAYS = 30
@@ -94,7 +95,7 @@ def _public(row: sqlite3.Row) -> dict:
 def register(username: str, password: str) -> dict:
     username = (username or "").strip()
     _check(username, password)
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         exists = conn.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone()
         if exists:
             raise ValueError("用户名已存在")
@@ -107,7 +108,7 @@ def register(username: str, password: str) -> dict:
 
 
 def authenticate(username: str, password: str) -> dict:
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute("SELECT * FROM users WHERE username=?",
                            ((username or "").strip(),)).fetchone()
     if row is None or not _verify(password or "", row["password_hash"]):
@@ -118,7 +119,7 @@ def authenticate(username: str, password: str) -> dict:
 def create_token(user_id: int) -> str:
     token = secrets.token_urlsafe(32)
     now = _now()
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         conn.execute(
             "INSERT INTO tokens(token, user_id, created_at, expires_at) VALUES(?,?,?,?)",
             (token, user_id, now.isoformat(timespec="seconds"),
@@ -130,7 +131,7 @@ def create_token(user_id: int) -> str:
 def user_by_token(token: str) -> dict | None:
     if not token:
         return None
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             "SELECT u.* FROM tokens t JOIN users u ON u.id=t.user_id "
             "WHERE t.token=? AND t.expires_at > ?",
@@ -140,11 +141,11 @@ def user_by_token(token: str) -> dict | None:
 
 
 def delete_token(token: str) -> None:
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         conn.execute("DELETE FROM tokens WHERE token=?", (token or "",))
 
 
 def purge_expired() -> None:
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         conn.execute("DELETE FROM tokens WHERE expires_at <= ?",
                      (_now().isoformat(timespec="seconds"),))

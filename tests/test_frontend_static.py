@@ -56,6 +56,5 @@ class FrontendStaticTest(unittest.TestCase):
         self.assertIn('id="btn-review-requirement"', html)
         self.assertIn("/api/requirements/review", js)
 
-
 if __name__ == "__main__":
     unittest.main()

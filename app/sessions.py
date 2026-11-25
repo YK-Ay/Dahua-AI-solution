@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 from config.settings import BASE_DIR
+from .sqlite_util import managed
 
 DB_PATH = BASE_DIR / "data" / "sessions.sqlite"
 
@@ -223,7 +224,7 @@ def record(client_id: str, data: dict, touch: bool = True,
     lanes = _lanes_of(spec) or None
     days = (spec.get("storage") or {}).get("retention_days")
     now = _now()
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             "SELECT client_id, user_id, title FROM sessions WHERE thread_id=?", (thread_id,)
         ).fetchone()
@@ -260,7 +261,7 @@ def record(client_id: str, data: dict, touch: bool = True,
 
 
 def owner_of(thread_id: str) -> dict | None:
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             "SELECT client_id, user_id FROM sessions WHERE thread_id=?", (thread_id,)
         ).fetchone()
@@ -276,7 +277,7 @@ def get_session(client_id: str, thread_id: str,
     uid = _uid_str(user_id)
     where = "(client_id=? OR user_id=?)" if uid else "client_id=?"
     params: list = [thread_id, client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             f"SELECT * FROM sessions WHERE thread_id=? AND {where}", params
         ).fetchone()
@@ -312,7 +313,7 @@ def list_sessions(client_id: str, limit: int = 50, offset: int = 0,
     uid = _uid_str(user_id)
     where = "(s.client_id=? OR s.user_id=?)" if uid else "s.client_id=?"
     params: list = [client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         rows = conn.execute(
             "SELECT s.*, (SELECT COUNT(*) FROM versions v WHERE v.thread_id=s.thread_id) "
             f"AS version_count FROM sessions s WHERE {where} "
@@ -338,7 +339,7 @@ def rename_session(client_id: str, thread_id: str, title: str,
     uid = _uid_str(user_id)
     where = "(client_id=? OR user_id=?)" if uid else "client_id=?"
     params: list = [title, _now(), thread_id, client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         cur = conn.execute(
             f"UPDATE sessions SET title=?, updated_at=? WHERE thread_id=? AND {where}",
             params,
@@ -357,7 +358,7 @@ def set_stage(client_id: str, thread_id: str, stage: str,
     uid = _uid_str(user_id)
     where = "(client_id=? OR user_id=?)" if uid else "client_id=?"
     params: list = [stage, _now(), thread_id, client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         cur = conn.execute(
             f"UPDATE sessions SET stage=?, updated_at=? WHERE thread_id=? AND {where}",
             params,
@@ -371,7 +372,7 @@ def delete_session(client_id: str, thread_id: str,
     uid = _uid_str(user_id)
     where = "(client_id=? OR user_id=?)" if uid else "client_id=?"
     params: list = [thread_id, client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             f"SELECT files_json FROM sessions WHERE thread_id=? AND {where}", params
         ).fetchone()
@@ -398,7 +399,7 @@ def list_versions(client_id: str, thread_id: str,
     uid = _uid_str(user_id)
     where = "(client_id=? OR user_id=?)" if uid else "client_id=?"
     params: list = [thread_id, client_id] + ([uid] if uid else [])
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         owner = conn.execute(
             f"SELECT client_id FROM sessions WHERE thread_id=? AND {where}", params
         ).fetchone()
@@ -429,7 +430,7 @@ def register_exports(client_id: str, thread_id: str | None, names: list[str],
     if not client_id or not names:
         return
     uid = _uid_str(user_id)
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         now = _now()
         for name in names:
             if not name:
@@ -445,7 +446,7 @@ def owns_file(client_id: str, filename: str, user_id: int | str | None = None) -
     uid = _uid_str(user_id)
     if not client_id and not uid:
         return False
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         row = conn.execute(
             "SELECT client_id, user_id FROM exports WHERE filename=?", (filename,)
         ).fetchone()
@@ -459,7 +460,7 @@ def claim(client_id: str, user_id: int | str | None) -> dict:
     uid = _uid_str(user_id)
     if not client_id or not uid:
         return {"sessions": 0, "exports": 0}
-    with _lock, _conn() as conn:
+    with managed(_lock, _conn) as conn:
         s = conn.execute(
             "UPDATE sessions SET user_id=? WHERE client_id=? AND user_id IS NULL",
             (uid, client_id),

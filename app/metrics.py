@@ -11,6 +11,7 @@ import threading
 from datetime import date, datetime
 
 from config.settings import BASE_DIR
+from .sqlite_util import managed
 
 DB_PATH = BASE_DIR / "data" / "metrics.sqlite"
 
@@ -52,7 +53,7 @@ def reset_for_tests() -> None:
 
 def record(event: str, client_id: str = "", thread_id: str | None = None, **meta) -> None:
     try:
-        with _lock, _conn() as conn:
+        with managed(_lock, _conn) as conn:
             conn.execute(
                 "INSERT INTO events(event, client_id, thread_id, meta_json, created_at) "
                 "VALUES(?,?,?,?,?)",

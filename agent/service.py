@@ -185,11 +185,12 @@ def auto_fix_outputs(thread_id: str) -> dict:
         if nvr:
             nvr.reason = (f"AI 自动修正：硬盘 {patch['disk_qty']} 块 ÷ "
                           f"{patch['slots']} 盘位/台，调整为 {nvr.qty} 台；请复核存储架构")
+        new_qty = nvr.qty if nvr else patch["qty"]
         for device in spec.devices:
             if device.category in ("综合平台", "平台服务器"):
-                device.reason = re.sub(r"\d+ 台 NVR", f"{nvr.qty if nvr else patch['old_qty']} 台 NVR", device.reason)
+                device.reason = re.sub(r"\d+ 台 NVR", f"{new_qty} 台 NVR", device.reason or "")
         note = (f"AI 自动修正：按 {patch['slots']} 盘位/台，将 NVR 从 {patch['old_qty']} 台调整为 "
-                f"{patch['index'] and nvr.qty} 台以容纳 {patch['disk_qty']} 块硬盘；需人工复核设备成本与机房容量")
+                f"{new_qty} 台以容纳 {patch['disk_qty']} 块硬盘；需人工复核设备成本与机房容量")
         if note not in spec.boundaries.assumptions:
             spec.boundaries.assumptions.append(note)
         outputs = render_outputs(spec)
@@ -198,7 +199,7 @@ def auto_fix_outputs(thread_id: str) -> dict:
             "outputs": outputs,
             "auto_fix_log": {
                 "type": "storage_nvr_capacity",
-                "message": (f"AI 已将 NVR 从 {patch['old_qty']} 台调整为 {nvr.qty} 台，"
+                "message": (f"AI 已将 NVR 从 {patch['old_qty']} 台调整为 {new_qty} 台，"
                             f"以容纳 {patch['disk_qty']} 块硬盘；请复核成本与机房容量。"),
             },
         })

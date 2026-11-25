@@ -787,7 +787,11 @@ def api_agent_auto_fix(thread_id: str, request: Request) -> dict:
         proposal["validation"] = validation
         raise HTTPException(status_code=409, detail={"message": str(exc), "auto_fix": proposal}) from exc
     data = _attach_engineering_validation(_attach_product_evidence(data))
-    sessions.record(_cid(request), data, user_id=_uid(request))
+    cid = _cid(request)
+    sessions.record(cid, data, user_id=_uid(request))
+    # 自动修正同样会产出交付物，完成率统计需与 resume 路径保持一致
+    if data.get("status") == "done":
+        metrics.record(metrics.APPROVE, cid, thread_id)
     return data
 
 
