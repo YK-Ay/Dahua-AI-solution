@@ -13,6 +13,7 @@ from pathlib import Path
 from .excel import render_engineering_check_xlsx, render_point_table_xlsx, render_quote_xlsx
 from .models import Spec
 from .ppt import render_pptx
+from .site_survey import render_markdown
 from .topology import render_topology
 from .word import render_docx
 
@@ -21,6 +22,7 @@ ZIP_NAMES = {
     "quote": "报价单.xlsx",
     "points": "点位表.xlsx",
     "engineering": "工程审查清单.xlsx",
+    "survey": "现场勘察清单.md",
     "png": "系统拓扑.png",
     "png_detail": "系统拓扑-详细.png",
     "pptx": "方案汇报.pptx",
@@ -47,6 +49,7 @@ def build_deliverables(spec: Spec, export_dir: Path | str) -> dict[str, str]:
         "quote": export_dir / f"{stem}-{stamp}-报价单.xlsx",
         "points": export_dir / f"{stem}-{stamp}-点位表.xlsx",
         "engineering": export_dir / f"{stem}-{stamp}-工程审查清单.xlsx",
+        "survey": export_dir / f"{stem}-{stamp}-现场勘察清单.md",
     }
     render_topology(spec, paths["png"], mode="simple")
     render_topology(spec, paths["png_detail"], mode="detailed")
@@ -55,6 +58,7 @@ def build_deliverables(spec: Spec, export_dir: Path | str) -> dict[str, str]:
     render_quote_xlsx(spec, paths["quote"])
     render_point_table_xlsx(spec, paths["points"])
     render_engineering_check_xlsx(spec, paths["engineering"])
+    render_markdown(spec.model_dump(), paths["survey"])
 
     package = export_dir / f"{stem}-{stamp}-方案包.zip"
     build_zip(paths, package, spec)
@@ -89,6 +93,7 @@ def _readme(spec: Spec) -> str:
         "  报价单.xlsx      设备明细与标准价合计（未税、未折扣）",
         "  点位表.xlsx      按场景统计点位数、码流与存储容量",
         "  工程审查清单.xlsx  NVR、存储、网络、证据与待确认项",
+        "  现场勘察清单.md    点位、安装、供电、网络、机房与平台现场确认项",
         "  系统拓扑.png     建议拓扑（分层）",
         "  系统拓扑-详细.png 工程拓扑（设备连线）",
         "  方案汇报.pptx    汇报用演示稿",

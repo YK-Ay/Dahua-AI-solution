@@ -36,7 +36,7 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(names, {
             "方案书.docx", "报价单.xlsx", "点位表.xlsx",
             "系统拓扑.png", "系统拓扑-详细.png", "方案汇报.pptx", "交付说明.txt",
-            "工程审查清单.xlsx",
+            "工程审查清单.xlsx", "现场勘察清单.md",
         })
 
     def test_docx_chapters_and_no_ai(self):

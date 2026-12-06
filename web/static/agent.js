@@ -456,6 +456,7 @@
       $("dl-png-detail").href = (d.files && d.files.png_detail) ? d.files.png_detail.url : "#";
       $("dl-docx").href = docx ? docx.url : "#";
       $("dl-pptx").href = (d.files && d.files.pptx) ? d.files.pptx.url : "#";
+      $("dl-survey").href = (d.files && d.files.survey) ? d.files.survey.url : "#";
       $("dl-package").href = (d.files && d.files.package) ? d.files.package.url : "#";
       fillEditForm(d.spec);
       loadQuote(d.thread_id);
